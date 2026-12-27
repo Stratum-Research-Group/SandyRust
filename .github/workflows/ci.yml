@@ -33,5 +33,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.82.0
+      - name: Record build provenance
+        run: |
+          echo "commit=$(git rev-parse HEAD)"
+          echo "rustc=$(rustc --version)"
+          echo "cargo=$(cargo --version)"
+          echo "target=$(rustc -vV | awk '/host:/ {print $2}')"
+          echo "command=cargo run --release -- verify"
       - name: Verify All 31 Quality Gates
         run: cargo run --release -- verify
+      - name: Upload gate artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-artifacts-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: warn

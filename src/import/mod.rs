@@ -3534,7 +3534,7 @@ pub fn gx17() -> GateReport {
         && r8.status == "PASS"
         && r9.status == "PASS";
 
-    report(
+    let mut rep = report(
         "GX17",
         "acceptance",
         t0,
@@ -3546,13 +3546,17 @@ pub fn gx17() -> GateReport {
         "gx17-composite-v4".to_string(),
         "reference_v2",
         "fp32",
-        "All active GX17 sub-gates PASS (with GX17-5 allowed NOT_RUN if host missing donor weights)".to_string(),
+        "All active GX17 sub-gates PASS (GX17-5 NOT_RUN yields PARTIAL instead of full PASS)".to_string(),
         format!(
             "GX17-0={} GX17-1={} GX17-2={} GX17-3={} GX17-4={} GX17-5={} GX17-6={} GX17-7={} GX17-8={} GX17-9={}",
             r0.status, r1.status, r2.status, r3.status, r4.status, r5.status, r6.status, r7.status, r8.status, r9.status
         ),
         0.0,
         0.0,
-    )
+    );
+    if ok && r5.status == "NOT_RUN" {
+        rep.status = "PARTIAL";
+    }
+    rep
 }
 

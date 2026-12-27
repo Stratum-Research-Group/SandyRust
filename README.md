@@ -6,13 +6,13 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Pure Rust](https://img.shields.io/badge/Rust-100%25_std-orange.svg)](#zero-dependency-standard-library-architecture)
-[![Safety: #![forbid(unsafe_code)]](https://img.shields.io/badge/Safety-%23!%5Bforbid(unsafe__code)%5D-brightgreen.svg)](#zero-dependency-standard-library-architecture)
-[![Gates: 31/31 Verified](https://img.shields.io/badge/Gates-31%2F31_PASS-success.svg)](#quality-acceptance-gates-g1g14-gx1gx17)
-[![Modular Extensions: 100% Complete](https://img.shields.io/badge/Modular_Extensions-100%25_(17%2F17)-brightgreen.svg)](#modular-extensions-x1x17--in-depth-specification)
+[![Safety: unsafe isolated to arena](https://img.shields.io/badge/Safety-unsafe_isolated_(src%2Farena)-yellow.svg)](#zero-dependency-standard-library-architecture)
+[![Gates: 30 PASS, 1 NOT_RUN](https://img.shields.io/badge/Gates-30_PASS%2C_1_NOT__RUN-yellow.svg)](#quality-acceptance-gates-g1g14-gx1gx17)
+[![Modular Extensions: 17 Implemented](https://img.shields.io/badge/Modular_Extensions-17_Implemented-blue.svg)](#modular-extensions-x1x17--in-depth-specification)
 
-SandyRust is an auditable, zero-dependency, pure-Rust autoregressive decoder-only transformer implementing the controlling `reference_v2` baseline specification and **all 17 modular architectural extensions** (100% complete).
+SandyRust is an auditable, zero-dependency, pure-Rust autoregressive decoder-only transformer implementing the controlling `reference_v2` baseline specification and **17 modular architectural extensions** (integration parity and real-model GX17-5 validation remain open; see [`docs/merged-plan-2026-12-26.md`](docs/merged-plan-2026-12-26.md)).
 
-Every single mathematical operation—from custom reverse-mode automatic differentiation and causal tiled FlashAttention-2, to HuggingFace Safetensors parsing, BPE subword tokenization, IEEE-754 FP16/BF16 arithmetic simulation, and neural long-term associative memory—is implemented directly using only the Rust standard library (`std`), compiling under `#![forbid(unsafe_code)]`.
+Every single mathematical operation—from custom reverse-mode automatic differentiation and causal tiled FlashAttention-2, to HuggingFace Safetensors parsing, BPE subword tokenization, IEEE-754 FP16/BF16 arithmetic simulation, and neural long-term associative memory—is implemented directly using only the Rust standard library (`std`). All `unsafe` code is currently isolated to the scratch arena allocator in [`src/arena/mod.rs`](src/arena/mod.rs).
 
 ---
 

@@ -1,6 +1,12 @@
+#![deny(unsafe_code)]
+#![cfg_attr(feature = "simd-exp", feature(portable_simd))]
+
 //! SandyRust: standalone pure-Rust decoder-only transformer (specv3.md).
 pub mod adapter;
+#[allow(unsafe_code)]
 pub mod arena;
+#[cfg(feature = "simd-exp")]
+pub mod gemm_simd_exp;
 pub mod attention;
 pub mod autodiff;
 pub mod bpe;

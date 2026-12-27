@@ -438,6 +438,9 @@ impl Config {
         if self.ext_x8_flash_attn && (self.flash_br == 0 || self.flash_bc == 0) {
             return Err(ConfigError::OutOfRange("flash_br and flash_bc must be > 0"));
         }
+        if self.ext_x13_edit && !self.ext_x13_hooks {
+            return Err(ConfigError::ExtensionNotEnabled("ext_x13_edit requires ext_x13_hooks (extension X13)"));
+        }
         if self.ext_x16_memory {
             if self.x16_d_mem == 0 || self.x16_d_mem > MAX_D_MODEL_CAP {
                 return Err(ConfigError::OutOfRange("x16_d_mem"));

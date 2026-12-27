@@ -237,16 +237,7 @@ pub fn forward_step_with_hooks(
     let k_len = pos + 1;
     let q_valid = [true];
     let k_valid = vec![true; k_len];
-    let rope_freqs = if c.ext_x4_rope {
-        Some(crate::attention::rope_ext::compute_frequencies(dh, c.rope_theta as f64, c.rope_scaling.as_ref()))
-    } else {
-        None
-    };
-    let attn_scale = (1.0 / (dh as f32).sqrt()) * if c.ext_x4_rope {
-        crate::attention::rope_ext::yarn_temperature_scale(c.rope_scaling.as_ref())
-    } else {
-        1.0
-    };
+    let (rope_freqs, attn_scale) = crate::attention::rope_ext::resolve_rope_params(c);
 
     let mm = |a: &Tensor, b: &Tensor| -> Result<Tensor, TensorError> {
         if c.ext_x5_gemm {

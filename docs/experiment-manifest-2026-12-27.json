@@ -1,0 +1,28 @@
+{
+  "schema": "p2-20-experiment-manifest-v1",
+  "date": "2026-12-27",
+  "commit": "b973f3cfa95b6ced89f0c844abcdb7f67c0a5405",
+  "dirty_working_tree": true,
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "target": "x86_64-unknown-linux-gnu",
+  "host_cpus": 12,
+  "command": "target/release/sandy_rust train --steps 5",
+  "wall_time_s": 0.538,
+  "user_time_s": 0.490,
+  "sys_time_s": 0.026,
+  "config": "reference_v2",
+  "steps": 5,
+  "lr_initial": 0.01,
+  "train_loss_step1": 5.5587,
+  "val_loss_step1": 4.4741,
+  "train_loss_step5": 3.6640,
+  "val_loss_step5": 3.1689,
+  "smollm2_135m_parity": {
+    "fixture": "fixtures/x17_smollm2_135m.json",
+    "max_abs_logit_diff": 6.1035156e-5,
+    "atol": 1e-3,
+    "top1_matches": "1/1",
+    "greedy_matches": "1/1",
+    "status": "PASS"
+  }
+}

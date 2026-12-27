@@ -48,7 +48,12 @@ fn test_gx17_3_dtype_conversion_parity() {
 #[test]
 fn test_gx17_composite_gate() {
     let rep = sandy_rust::import::gx17();
-    assert_eq!(rep.status, "PASS");
+    let expected = if rep.observed.contains("GX17-5=NOT_RUN") {
+        "PARTIAL"
+    } else {
+        "PASS"
+    };
+    assert_eq!(rep.status, expected);
     assert_eq!(rep.gate_id, "GX17");
 }
 
@@ -71,7 +76,13 @@ fn test_gx17_6_identity_and_binding() {
 #[test]
 fn test_gx17_5_offline_fixture_or_not_run() {
     let rep = sandy_rust::import::gx17_5();
-    assert!(rep.status == "PASS" || rep.status == "NOT_RUN");
+    assert!(
+        rep.status == "PASS" || rep.status == "NOT_RUN",
+        "GX17-5 status={} observed={} reason={:?}",
+        rep.status,
+        rep.observed,
+        rep.reason
+    );
     assert_eq!(rep.gate_id, "GX17-5");
     assert_eq!(rep.scope, "acceptance");
 }
@@ -117,6 +128,8 @@ fn test_gx17_runner_dispatch() {
     for r in reps {
         if r.gate_id == "GX17-5" {
             assert!(r.status == "PASS" || r.status == "NOT_RUN", "GX17-5 unexpected status {}", r.status);
+        } else if r.gate_id == "GX17" && r.observed.contains("GX17-5=NOT_RUN") {
+            assert_eq!(r.status, "PARTIAL", "GX17 must be PARTIAL when GX17-5 is NOT_RUN");
         } else {
             assert_eq!(r.status, "PASS", "Gate {} failed", r.gate_id);
         }

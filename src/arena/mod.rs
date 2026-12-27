@@ -98,10 +98,15 @@ impl<'a, T> TypedBuffer<'a, T> {
     }
 
     pub fn as_slice(&self) -> &[T] {
+        // SAFETY: `self.ptr` is derived from `ScratchArena`'s aligned backing storage,
+        // non-overlapping with other live `TypedBuffer`s, aligned for `T`, and valid for
+        // `self.len` elements for lifetime `'a`. Shared borrow `&self` prevents aliasing `&mut`.
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
     }
 
     pub fn as_mut_slice(&mut self) -> &mut [T] {
+        // SAFETY: Same invariants as `as_slice`; exclusive borrow `&mut self` guarantees
+        // unique access for the duration of the returned mutable slice.
         unsafe { std::slice::from_raw_parts_mut(self.ptr, self.len) }
     }
 }
@@ -169,8 +174,10 @@ pub struct ScratchArena {
     allocation_count: Cell<usize>,
 }
 
-// ScratchArena owns storage and can be moved between threads.
-// Thread isolation is preserved because &ScratchArena uses Cell and is !Sync.
+// SAFETY: ScratchArena owns its backing `storage` allocation and never shares
+// `&ScratchArena` across threads (`Cell` makes it `!Sync`). Moving it by value
+// transfers unique ownership of `storage` and the derived `aligned_base_ptr`
+// (which points into the heap buffer owned by `storage` and remains valid on move).
 unsafe impl Send for ScratchArena {}
 
 impl ScratchArena {
@@ -195,6 +202,9 @@ impl ScratchArena {
         let mut storage = vec![0u8; alloc_bytes];
         let raw_addr = storage.as_mut_ptr() as usize;
         let base_align_pad = (ARENA_ALIGNMENT - (raw_addr % ARENA_ALIGNMENT)) % ARENA_ALIGNMENT;
+        // SAFETY: `base_align_pad < ARENA_ALIGNMENT <= alloc_bytes` and `storage` has
+        // length `max_arena_bytes + ARENA_ALIGNMENT`, so `add(base_align_pad)` stays
+        // within the same allocated object with at least `max_arena_bytes` bytes remaining.
         let aligned_base_ptr = unsafe { storage.as_mut_ptr().add(base_align_pad) };
 
         debug_assert_eq!((aligned_base_ptr as usize) % ARENA_ALIGNMENT, 0);
@@ -286,6 +296,12 @@ impl ScratchArena {
         }
         self.allocation_count.set(self.allocation_count.get() + 1);
 
+        // SAFETY: `aligned_offset` and `end_offset` are checked to be `<= isize::MAX` and
+        // `<= self.capacity`. `aligned_base_ptr` has 64-byte alignment and `aligned_offset`
+        // is a multiple of 64, so `raw_ptr` is in-bounds and properly aligned for `T`
+        // (assuming `align_of::<T>() <= ARENA_ALIGNMENT`).
+        // Note: backing bytes are zero-initialized; callers should only use `T` types for
+        // which all-zeros is a valid bit pattern (e.g. numeric primitives).
         let raw_ptr = unsafe { self.aligned_base_ptr.add(aligned_offset) as *mut T };
         debug_assert_eq!((raw_ptr as usize) % ARENA_ALIGNMENT, 0);
 

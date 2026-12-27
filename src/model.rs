@@ -324,16 +324,7 @@ impl Model {
             }
 
             let (q, k, v) = (mm(&r, &l.wq)?, mm(&r, &l.wk)?, mm(&r, &l.wv)?);
-            let rope_freqs = if c.ext_x4_rope {
-                Some(crate::attention::rope_ext::compute_frequencies(dh, c.rope_theta as f64, c.rope_scaling.as_ref()))
-            } else {
-                None
-            };
-            let attn_scale = (1.0 / (dh as f32).sqrt()) * if c.ext_x4_rope {
-                crate::attention::rope_ext::yarn_temperature_scale(c.rope_scaling.as_ref())
-            } else {
-                1.0
-            };
+            let (rope_freqs, attn_scale) = crate::attention::rope_ext::resolve_rope_params(c);
             let mut merged = Tensor::zeros(&[t, c.n_q_heads * dh])?;
             for h in 0..c.n_q_heads {
                 let kvh = h / group;

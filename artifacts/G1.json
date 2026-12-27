@@ -8,7 +8,7 @@
   "implemented_check": "Parsed manifest dependency table line count == 0 and verified SHA-256 hash",
   "prerequisites": "Rust std library",
   "exclusions": "Third-party crates, build scripts, C/C++ runtime",
-  "revision": "b0e404d",
+  "revision": "b973f3c",
   "dirty_state": true,
   "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01)",
   "target": "x86_64-unknown-linux-gnu",
@@ -17,10 +17,10 @@
   "device": "cpu",
   "dtype": "fp32",
   "config": "reference_v2",
-  "fixture_hash": "40b0adafa1e5568e42be426d52590ef4031de4b50156948fde258cad2a4c80cb",
+  "fixture_hash": "7919b6f03c0a0b416cd7ac6b379cbf2aed662eaed3c858b8d5f3ec34780a04cb",
   "expected": "0 dependencies",
   "observed": "0 dependencies",
   "tolerance_atol": 0,
   "tolerance_rtol": 0,
-  "execution_time_ms": 36
+  "execution_time_ms": 14
 }

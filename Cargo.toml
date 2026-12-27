@@ -9,6 +9,9 @@ license = "MIT OR Apache-2.0"
 # D2-R1: zero third-party dependencies in Phase 1 (no build.rs, no C/C++/CUDA).
 [dependencies]
 
+[features]
+simd-exp = []
+
 [[bench]]
 name = "bench_primitives"
 harness = false

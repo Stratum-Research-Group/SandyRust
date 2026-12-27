@@ -74,6 +74,24 @@ pub fn yarn_temperature_scale(scaling: Option<&RopeScalingConfig>) -> f32 {
     }
 }
 
+/// Shared RoPE configuration resolver for forward, cached decode, and autodiff (P1-15).
+/// Returns `(optional_frequencies, attention_logit_scale)`.
+pub fn resolve_rope_params(c: &Config) -> (Option<Vec<f64>>, f32) {
+    let dh = c.head_dim();
+    let freqs = if c.ext_x4_rope {
+        Some(compute_frequencies(dh, c.rope_theta as f64, c.rope_scaling.as_ref()))
+    } else {
+        None
+    };
+    let scale = (1.0 / (dh as f32).sqrt())
+        * if c.ext_x4_rope {
+            yarn_temperature_scale(c.rope_scaling.as_ref())
+        } else {
+            1.0
+        };
+    (freqs, scale)
+}
+
 /// Apply RoPE to tensor `x:[T, dh]` in adjacent-pair layout using arbitrary frequency array `[dh / 2]`.
 pub fn rope_with_freqs(x: &Tensor, freqs: &[f64], pos_offset: usize) -> Result<Tensor, TensorError> {
     if x.shape().len() != 2 {

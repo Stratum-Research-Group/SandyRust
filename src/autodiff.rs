@@ -194,10 +194,21 @@ fn rms_bwd<T: Float>(x: &[T], n: usize, d: usize, g: &[T], inv: &[T], dy: &[T], 
 }
 
 /// In-place adjacent-pair RoPE over `rows` x `dh` (position = row index). `inverse` rotates by -angle (VJP).
-fn rope_apply<T: Float>(x: &mut [T], rows: usize, dh: usize, theta: f32, inverse: bool) {
+/// When `freqs` is provided (X4 extended RoPE), those frequencies are used instead of `theta`.
+fn rope_apply<T: Float>(
+    x: &mut [T],
+    rows: usize,
+    dh: usize,
+    theta: f32,
+    freqs: Option<&[f64]>,
+    inverse: bool,
+) {
     for pos in 0..rows {
         for k in 0..dh / 2 {
-            let freq = T::from_f64((theta as f64).powf(-2.0 * k as f64 / dh as f64));
+            let freq = match freqs {
+                Some(f) => T::from_f64(f[k]),
+                None => T::from_f64((theta as f64).powf(-2.0 * k as f64 / dh as f64)),
+            };
             let (s, c) = (T::from_f64(pos as f64) * freq).sin_cos();
             let s = if inverse { -s } else { s };
             let (a, b) = (x[pos * dh + 2 * k], x[pos * dh + 2 * k + 1]);
@@ -337,7 +348,8 @@ pub fn loss_and_grad<T: Float>(
     }
     let valid: Vec<bool> = tokens.iter().map(|&t| t != cfg.pad_id).collect();
     let eps = T::from_f64(cfg.rms_eps as f64);
-    let scale = T::ONE / T::from_f64(dh as f64).sqrt();
+    let (rope_freqs, scale_f32) = crate::attention::rope_ext::resolve_rope_params(cfg);
+    let scale = T::from_f64(scale_f32 as f64);
     let embed = &p.data[0];
 
     // ---------------- forward ----------------
@@ -381,7 +393,7 @@ pub fn loss_and_grad<T: Float>(
             } else {
                 qr[h * n * dh..(h + 1) * n * dh].copy_from_slice(&q_head);
             }
-            rope_apply(&mut qr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, false);
+            rope_apply(&mut qr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, rope_freqs.as_deref(), false);
         }
 
         let mut k_unnorm = if cfg.ext_x3_qk_norm { Some(vec![T::ZERO; hkv * n * dh]) } else { None };
@@ -401,7 +413,7 @@ pub fn loss_and_grad<T: Float>(
             } else {
                 kr[h * n * dh..(h + 1) * n * dh].copy_from_slice(&k_head);
             }
-            rope_apply(&mut kr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, false);
+            rope_apply(&mut kr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, rope_freqs.as_deref(), false);
         }
 
         let mut pm = vec![T::ZERO; hq * n * n];
@@ -607,7 +619,7 @@ pub fn loss_and_grad<T: Float>(
         }
         let mut dq = vec![T::ZERO; n * qd];
         for h in 0..hq {
-            rope_apply(&mut dqr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, true);
+            rope_apply(&mut dqr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, rope_freqs.as_deref(), true);
             let dqr_h = if cfg.ext_x3_qk_norm {
                 let qn_idx = idx.q_norm.unwrap();
                 let gamma_q = &p.data[qn_idx][h * dh..(h + 1) * dh];
@@ -632,7 +644,7 @@ pub fn loss_and_grad<T: Float>(
         }
         let mut dk = vec![T::ZERO; n * kd];
         for h in 0..hkv {
-            rope_apply(&mut dkr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, true);
+            rope_apply(&mut dkr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, rope_freqs.as_deref(), true);
             let dkr_h = if cfg.ext_x3_qk_norm {
                 let kn_idx = idx.k_norm.unwrap();
                 let gamma_k = &p.data[kn_idx][h * dh..(h + 1) * dh];
@@ -717,7 +729,8 @@ pub fn forward_loss<T: Float>(
     }
     let valid: Vec<bool> = tokens.iter().map(|&t| t != cfg.pad_id).collect();
     let eps = T::from_f64(cfg.rms_eps as f64);
-    let scale = T::ONE / T::from_f64(dh as f64).sqrt();
+    let (rope_freqs, scale_f32) = crate::attention::rope_ext::resolve_rope_params(cfg);
+    let scale = T::from_f64(scale_f32 as f64);
     let embed = &p.data[0];
 
     let mut x = vec![T::ZERO; n * d];
@@ -754,7 +767,7 @@ pub fn forward_loss<T: Float>(
             } else {
                 qr[h * n * dh..(h + 1) * n * dh].copy_from_slice(&q_head);
             }
-            rope_apply(&mut qr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, false);
+            rope_apply(&mut qr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, rope_freqs.as_deref(), false);
         }
         let mut kr = vec![T::ZERO; hkv * n * dh];
         for h in 0..hkv {
@@ -769,7 +782,7 @@ pub fn forward_loss<T: Float>(
             } else {
                 kr[h * n * dh..(h + 1) * n * dh].copy_from_slice(&k_head);
             }
-            rope_apply(&mut kr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, false);
+            rope_apply(&mut kr[h * n * dh..(h + 1) * n * dh], n, dh, cfg.rope_theta, rope_freqs.as_deref(), false);
         }
         let mut merged = vec![T::ZERO; n * qd];
         for h in 0..hq {
