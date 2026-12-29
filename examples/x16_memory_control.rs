@@ -28,13 +28,16 @@ fn main() {
     let sim_enabled = cosine(&read_enabled, &v);
     let norm_enabled: f32 = read_enabled.iter().map(|x| x * x).sum::<f32>().sqrt();
 
-    // 2. Disabled (zero-gate control)
-    let read_disabled = vec![0.0f32; d_mem];
+    // 2. Disabled (zero-gate control: gate = 0.0)
+    // Simulate a zero-gated read by scaling the memory read output by gate=0.0.
+    let gate_disabled = 0.0f32;
+    let read_disabled: Vec<f32> = read_enabled.iter().map(|&x| x * gate_disabled).collect();
     let norm_disabled: f32 = read_disabled.iter().map(|x| x * x).sum::<f32>().sqrt();
 
-    // 3. Reset-before-query control
-    let reset_state = MemoryState::new(1, d_mem);
-    let read_reset = reset_state.read(&k);
+    // 3. Reset-before-query control: snapshot empty state, write+commit, then restore empty snapshot
+    let empty_snap = MemoryState::new(1, d_mem).snapshot();
+    state.restore(&empty_snap).unwrap();
+    let read_reset = state.read(&k);
     let norm_reset: f32 = read_reset.iter().map(|x| x * x).sum::<f32>().sqrt();
 
     println!("=== SandyRust X16 Controlled Memory Experiment (P3-23) ===");

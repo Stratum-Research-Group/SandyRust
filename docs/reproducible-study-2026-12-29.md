@@ -45,7 +45,7 @@ Reference fixture generated with `torch 2.16.0+cpu` / `transformers 5.27.1` on `
 - **Decision (P3-22):** Keep default CPU reference on **stable Rust, zero dependencies**. Target **`cutile-rs`** (stable 1.89+, CUDA 13.3, `sm_80+`) for the GPU backend. **V100 (`sm_70`)** is explicitly **CPU-only / out of scope**.
 
 ### Scaling Sweep (`cargo run --release --example scaling_sweep`)
-- GEMM (`max_abs=0.00e0`): `N=64` `1.62x`, `N=128` `1.16x`, `N=256` `0.93x` (tiled slower)
+- GEMM (`max_abs=0.00e0`, host-specific on 12-core `x86_64`): `N=64` `1.62x`, `N=128` `1.16x`, `N=256` `0.93x` (note: on 1-core hosts `N=256` is `1.10x` faster)
 - Attention: `T=64` `1.64x`, `T=128` `1.65x`, `T=256` `1.62x`, `T=512` `1.64x` (`max_abs <= 5.44e-7`)
 
 ### End-to-End Workload Profile (`cargo run --release --example profile_workload`)
@@ -68,4 +68,4 @@ Reference fixture generated with `torch 2.16.0+cpu` / `transformers 5.27.1` on `
 - `P2-16` / `P2-19` do not yet measure peak RSS memory or CPU utilization.
 - `P2-18` sweeps up to `T=512` / `N=256`; larger `T=8192` and multi-size model sweeps remain open.
 - `P3-26` evaluates simulated dequantized weights, not packed INT8/INT4 GEMM kernels.
-- `P3-23` / `P3-24` / `P3-25` are deterministic single-seed baselines on `reference_v2`; multi-seed distractor/task sweeps are optional research follow-ups.
+- `P3-23` / `P3-24` / `P3-25` / `P3-26` were run on **untrained random initialization** (`reference_v2`), so geometry reflects init geometry and `16/16` top-1 quantization agreement is on random-init logits; multi-seed trained-model sweeps remain open.

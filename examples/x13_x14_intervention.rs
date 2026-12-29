@@ -1,7 +1,7 @@
 //! P3-24: X13 activation hook + intervention with unchanged-input control and effect-size report.
 
 use sandy_rust::config::Config;
-use sandy_rust::hooks::{ActivationSink, EditOp, HookContext, HookId, HookSite, RecordTiming, SteerPosition};
+use sandy_rust::hooks::{AblateKind, ActivationSink, EditOp, HookContext, HookId, HookSite, RecordTiming, SteerPosition};
 use sandy_rust::model::Model;
 
 fn metrics(a: &[f32], b: &[f32]) -> (f32, f32) {
@@ -67,4 +67,26 @@ fn main() {
     println!("=== SandyRust X13 Intervention Report (P3-24) ===");
     println!("control (passive record): max_abs={ctrl_max:.2e} l2={ctrl_l2:.2e} top1_flip={}", base_top1 != argmax(rec_last));
     println!("steer   (L0 ResidPre e0): max_abs={eff_max:.2e} l2={eff_l2:.2e} top1={base_top1}->{str_top1} flip={}", base_top1 != str_top1);
+
+    // 4. Zero-ablation on L0 HeadOut(0) across 3 prompts to measure flip rate
+    let abl_hook = HookId::head(0, HookSite::HeadOut, 0);
+    let abl_ctx = HookContext::new().with_edit(EditOp::Ablate {
+        hook: abl_hook,
+        kind: AblateKind::Zero,
+    });
+    let prompts = [[3u32, 7, 11, 15, 2, 9], [1, 4, 8, 12, 16, 20], [5, 10, 15, 20, 25, 30]];
+    let mut flips = 0usize;
+    let mut max_abl_diff = 0.0f32;
+    for p in &prompts {
+        let b = model.forward(p, None).unwrap();
+        let a = model.forward_with_hooks(p, None, Some(&abl_ctx), None).unwrap();
+        let b_last = &b.data()[last_off..last_off + v];
+        let a_last = &a.data()[last_off..last_off + v];
+        let (d, _) = metrics(b_last, a_last);
+        max_abl_diff = max_abl_diff.max(d);
+        if argmax(b_last) != argmax(a_last) {
+            flips += 1;
+        }
+    }
+    println!("ablate  (L0 AttnHead 0): max_abs={max_abl_diff:.2e} flip_rate={flips}/{}", prompts.len());
 }
