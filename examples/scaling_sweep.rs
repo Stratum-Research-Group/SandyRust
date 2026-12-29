@@ -2,7 +2,9 @@
 
 use sandy_rust::attention::attention_ref;
 use sandy_rust::attention::flash::flash_attention;
+use sandy_rust::config::Config;
 use sandy_rust::gemm::gemm;
+use sandy_rust::model::Model;
 use sandy_rust::tensor::ops::matmul;
 use sandy_rust::tensor::Tensor;
 use std::hint::black_box;
@@ -43,7 +45,7 @@ fn main() {
 
     println!("--- Attention [T, dh=32] ---");
     let dh = 32usize;
-    for &t in &[64usize, 128, 256, 512, 1024, 2048] {
+    for &t in &[64usize, 128, 256, 512, 1024, 2048, 4096, 8192] {
         let q = Tensor::from_vec(&[t, dh], vec![0.05f32; t * dh]).unwrap();
         let k = Tensor::from_vec(&[t, dh], vec![0.05f32; t * dh]).unwrap();
         let v = Tensor::from_vec(&[t, dh], vec![0.05f32; t * dh]).unwrap();
@@ -60,5 +62,23 @@ fn main() {
             let t_opt = median_us(1, iters, || { black_box(flash_attention(black_box(&q), black_box(&k), black_box(&v), black_box(&valid), black_box(&valid), 0, None, 16, 16).unwrap()); });
             println!("T={t:4} | flash={t_opt:8.1}us ({:.2} ms)", t_opt / 1000.0);
         }
+    }
+
+    println!("--- Multi-Size Model Forward [T=16] ---");
+    for &(label, d_model, n_layers, n_heads, d_ff) in &[
+        ("~0.89M", 128usize, 4usize, 4usize, 512usize),
+        ("~10M", 256usize, 8usize, 8usize, 1024usize),
+    ] {
+        let mut cfg = Config::reference_v2();
+        cfg.d_model = d_model;
+        cfg.n_layers = n_layers;
+        cfg.n_q_heads = n_heads;
+        cfg.n_kv_heads = n_heads;
+        cfg.d_ff = d_ff;
+        cfg.validate().unwrap();
+        let m = Model::init(&cfg).unwrap();
+        let toks = [3u32; 16];
+        let t_fwd = median_us(1, 3, || { black_box(m.forward(black_box(&toks), None).unwrap()); });
+        println!("{label} (params={}) | forward(T=16)={:.2} ms", cfg.param_count().unwrap(), t_fwd / 1000.0);
     }
 }
