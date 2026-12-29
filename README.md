@@ -58,8 +58,8 @@ Every single mathematical operation—from custom reverse-mode automatic differe
 
 1. **Zero External Dependencies (`std` only):**  
    SandyRust compiles with strictly 0 third-party crates (`Cargo.toml` dependencies line count is 0) under Decision D2-R1. All linear algebra, autograd tape memory, numerical format emulation, and file format decoders reside natively in the repository.
-2. **Strict Memory Safety (`#![forbid(unsafe_code)]`):**  
-   The entire crate enforces `#![forbid(unsafe_code)]`. No `unsafe` blocks, no raw pointers, no `memmap2` crates, and no foreign C/CUDA ABI bridges.
+2. **Strict Memory Safety (`#![deny(unsafe_code)]` with isolated arena):**  
+   The crate root enforces `#![deny(unsafe_code)]` (`src/lib.rs`), with `#[allow(unsafe_code)]` scoped strictly to `pub mod arena` (`src/arena/mod.rs`) with `// SAFETY:` invariants on all 5 `unsafe` sites (7/7 pure-memory arena tests verified under Miri). No `memmap2` crates and no foreign C/CUDA ABI bridges.
 3. **Dual-Profile Invariance:**  
    The baseline reference model (`reference_v2`) has an exact parameter count of **$P = 886,272$** and bitwise deterministic forward logits. All 17 modular extensions (X1–X17) are decoupled feature flags; when disabled, the model guarantees bitwise parity with baseline test fixtures.
 4. **Auditable Evidence Contract:**  
