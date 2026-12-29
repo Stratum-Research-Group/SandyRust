@@ -1,5 +1,5 @@
-//! Trained-model probe (closes random-init caveat for P3-25 & P3-26):
-//! Trains `reference_v2` for 10 steps, then measures layer geometry and INT8/INT4 quantization.
+//! 10-step single-sequence memorization smoke check on `reference_v2` (not a held-out eval):
+//! Trains on one 16-token sequence, then checks INT8 weight-quantization logit error.
 
 use sandy_rust::autodiff::{loss_and_grad, Params};
 use sandy_rust::config::Config;
