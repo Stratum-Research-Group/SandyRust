@@ -1,6 +1,7 @@
 # SandyRust Reproducible Research & Engineering Study
 
 Date: 2026-12-29  
+Authoritative remote: `github/main` (`https://github.com/Stratum-Research-Group/SandyRust.git`)  
 Baseline commit: `b973f3cfa95b6ced89f0c844abcdb7f67c0a5405` (`main`)  
 Milestone commit: `67ed8a8` (pushed to `github/main`)  
 Toolchain: `rustc 1.98.1 (48a229cea 2026-09-01)` (stable default); `rustc 1.103.0-nightly (6f5af70d5 2026-12-25)` (optional `simd-exp` only)  
@@ -16,6 +17,8 @@ Host: `x86_64-unknown-linux-gnu`, `12` CPUs
 - `.github/workflows/ci.yml` logs commit SHA, `rustc`/`cargo` versions, host target, and command, and uploads `artifacts/` keyed by `${{ github.sha }}`.
 
 ## 2. Independent Model Validation (SmolLM2-135M, X17)
+
+*(Requires an out-of-tree `models/smollm2_135m_hf` directory and generated `fixtures/x17_smollm2_135m.json`, both excluded from git.)*
 
 Command:
 ```bash

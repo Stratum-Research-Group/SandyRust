@@ -7,7 +7,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Pure Rust](https://img.shields.io/badge/Rust-100%25_std-orange.svg)](#zero-dependency-standard-library-architecture)
 [![Safety: unsafe isolated to arena](https://img.shields.io/badge/Safety-unsafe_isolated_(src%2Farena)-yellow.svg)](#zero-dependency-standard-library-architecture)
-[![Gates: 30 PASS, 1 NOT_RUN](https://img.shields.io/badge/Gates-30_PASS%2C_1_NOT__RUN-yellow.svg)](#quality-acceptance-gates-g1g14-gx1gx17)
+[![Gates: 29 PASS, 1 NOT_RUN, 1 PARTIAL](https://img.shields.io/badge/Gates-29_PASS%2C_1_NOT__RUN%2C_1_PARTIAL-yellow.svg)](#quality-acceptance-gates-g1g14-gx1gx17)
 [![Modular Extensions: 17 Implemented](https://img.shields.io/badge/Modular_Extensions-17_Implemented-blue.svg)](#modular-extensions-x1x17--in-depth-specification)
 
 SandyRust is an auditable, zero-dependency, pure-Rust autoregressive decoder-only transformer implementing the controlling `reference_v2` baseline specification and **17 modular architectural extensions** (integration parity and real-model GX17-5 validation remain open; see [`docs/merged-plan-2026-12-26.md`](docs/merged-plan-2026-12-26.md)).
@@ -503,7 +503,7 @@ Every gate execution produces an immutable, machine-readable JSON report adherin
 | **GX14** | `acceptance` | **Semantic Evaluation** | 4 synthetic task generators; 0% split leakage; family-clustered bootstrap statistics. | **PASS** |
 | **GX15** | `acceptance` | **FP32 LoRA Adaptation** | Zero-init parity; analytic gradcheck; base model weights immutable; exact weight merge. | **PASS** |
 | **GX16** | `acceptance` | **Associative Memory** | Titans neural memory branch; zero-gate ($g=0$) baseline equivalence; snapshot rollback. | **PASS** |
-| **GX17** | `acceptance` | **Weight Import** | Safetensors reader, RIMP binary packaging, float conversions, RoPE permutation, BPE. | **PASS** |
+| **GX17** | `acceptance` | **Weight Import** | Safetensors reader, RIMP binary packaging, float conversions, RoPE permutation, BPE (`GX17-5` `NOT_RUN` without fixture). | **PARTIAL** |
 
 ---
 

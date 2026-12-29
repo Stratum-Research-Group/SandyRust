@@ -20,22 +20,27 @@ fn quantize_per_row_int8(w: &[f32], rows: usize, cols: usize) -> (Vec<f32>, usiz
     (out, bytes)
 }
 
-fn quantize_groupwise_int4(w: &[f32], group: usize) -> (Vec<f32>, usize) {
+fn quantize_groupwise_int4(w: &[f32], rows: usize, cols: usize, group: usize) -> (Vec<f32>, usize) {
     let mut out = vec![0.0f32; w.len()];
-    let mut n_groups = 0usize;
-    for chunk_start in (0..w.len()).step_by(group) {
-        let chunk_end = (chunk_start + group).min(w.len());
-        let chunk = &w[chunk_start..chunk_end];
-        let max_abs = chunk.iter().map(|x| x.abs()).fold(0.0f32, f32::max);
-        let scale = (max_abs / 7.0).max(1e-12);
-        for (i, &val) in chunk.iter().enumerate() {
-            let q = (val / scale).round().clamp(-7.0, 7.0) as i8;
-            out[chunk_start + i] = q as f32 * scale;
+    let mut total_bytes = 0usize;
+    for r in 0..rows {
+        let row = &w[r * cols..(r + 1) * cols];
+        let mut n_groups = 0usize;
+        for chunk_start in (0..cols).step_by(group) {
+            let chunk_end = (chunk_start + group).min(cols);
+            let chunk = &row[chunk_start..chunk_end];
+            let max_abs = chunk.iter().map(|x| x.abs()).fold(0.0f32, f32::max);
+            let scale = (max_abs / 7.0).max(1e-12);
+            for (i, &val) in chunk.iter().enumerate() {
+                let q = (val / scale).round().clamp(-7.0, 7.0) as i8;
+                out[r * cols + chunk_start + i] = q as f32 * scale;
+            }
+            n_groups += 1;
         }
-        n_groups += 1;
+        // Per-row packed 4-bit storage (rounded up to whole bytes) + f32 scale per group
+        total_bytes += (cols + 1) / 2 + n_groups * 4;
     }
-    let bytes = (w.len() + 1) / 2 + n_groups * 4; // 0.5 byte/elem + f32 scale per group
-    (out, bytes)
+    (out, total_bytes)
 }
 
 fn compare_logits(base: &[f32], test: &[f32], t: usize, v: usize) -> (f32, usize) {
@@ -85,7 +90,7 @@ fn main() {
     let mut int4_bytes = 0usize;
     for (p, shape) in p_int4.data.iter_mut().zip(params.shapes.iter()) {
         if shape.len() == 2 {
-            let (q, b) = quantize_groupwise_int4(p, 32);
+            let (q, b) = quantize_groupwise_int4(p, shape[0], shape[1], 32);
             *p = q;
             int4_bytes += b;
         } else {
