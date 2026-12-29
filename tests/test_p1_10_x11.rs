@@ -38,14 +38,14 @@ fn test_paged_kv_matches_dense_kv_across_page_boundaries_and_reset() {
     let total_blocks = 4;
     let block_size = 2;
     let mut paged = PagedKvManager::new(total_blocks, block_size, kv_dim).unwrap();
-    let mut session = paged.create_session();
+    let session = paged.create_session();
 
     let dense_k = &dense.k[0].data()[..tokens.len() * kv_dim];
     let dense_v = &dense.v[0].data()[..tokens.len() * kv_dim];
     for pos in 0..tokens.len() {
         let row_k = &dense_k[pos * kv_dim..(pos + 1) * kv_dim];
         let row_v = &dense_v[pos * kv_dim..(pos + 1) * kv_dim];
-        paged.append_kv(&mut session, row_k, row_v, 1).unwrap();
+        paged.append_kv(&session, row_k, row_v, 1).unwrap();
     }
 
     let (paged_k, paged_v) = paged.read_kv(&session).unwrap();
@@ -55,7 +55,7 @@ fn test_paged_kv_matches_dense_kv_across_page_boundaries_and_reset() {
 
     // Exhaustion append must fail atomically without corrupting existing tokens.
     let extra = vec![0.0f32; kv_dim * 2];
-    assert!(paged.append_kv(&mut session, &extra, &extra, 2).is_err());
+    assert!(paged.append_kv(&session, &extra, &extra, 2).is_err());
     let (paged_k_after, paged_v_after) = paged.read_kv(&session).unwrap();
     assert_eq!(paged_k_after.as_slice(), dense_k);
     assert_eq!(paged_v_after.as_slice(), dense_v);
@@ -64,9 +64,9 @@ fn test_paged_kv_matches_dense_kv_across_page_boundaries_and_reset() {
     paged.release_session(session).unwrap();
     assert_eq!(paged.pool.available_blocks(), total_blocks);
 
-    let mut resumed = paged.create_session();
+    let resumed = paged.create_session();
     paged
-        .append_kv(&mut resumed, &dense_k[..kv_dim], &dense_v[..kv_dim], 1)
+        .append_kv(&resumed, &dense_k[..kv_dim], &dense_v[..kv_dim], 1)
         .unwrap();
     let (rk, rv) = paged.read_kv(&resumed).unwrap();
     assert_eq!(rk.as_slice(), &dense_k[..kv_dim]);

@@ -38,7 +38,7 @@ fn quantize_groupwise_int4(w: &[f32], rows: usize, cols: usize, group: usize) ->
             n_groups += 1;
         }
         // Per-row packed 4-bit storage (rounded up to whole bytes) + f32 scale per group
-        total_bytes += (cols + 1) / 2 + n_groups * 4;
+        total_bytes += cols.div_ceil(2) + n_groups * 4;
     }
     (out, total_bytes)
 }
