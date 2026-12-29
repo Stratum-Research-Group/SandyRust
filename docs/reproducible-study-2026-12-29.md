@@ -46,8 +46,8 @@ Reference fixture generated with `torch 2.16.0+cpu` / `transformers 5.27.1` on `
 
 ### Scaling Sweep (`cargo run --release --example scaling_sweep`)
 - GEMM (`max_abs=0.00e0`, host-specific on 12-core `x86_64`): `N=64` `1.62x`, `N=128` `1.16x`, `N=256` `0.93x` (note: on 1-core hosts `N=256` is `1.10x` faster)
-- Attention: `T=64..512` (`1.60x–1.65x`, `max_abs <= 5.44e-7`), `T=1024` (`9.46 ms`), `T=2048` (`38.32 ms`), `T=4096` (`156.66 ms`), `T=8192` (`674.14 ms`) — ~4× per doubling confirms $O(T^2)$ scaling.
-- Multi-size forward (`T=16`): `1,082,880` params (`2.10 ms`), `8,459,264` params (`13.14 ms`).
+- Attention: `T=64..512` (`1.60x–1.65x`, `max_abs <= 5.44e-7`), `T=1024` (`9.46 ms`), `T=2048` (`38.32 ms`), `T=4096` (`156.66 ms`), `T=8192` (`674.14 ms`) — ~4× per doubling confirms $O(T^2)$ scaling, with upward drift (`4.09× -> 4.30×`) at large `T` as the working set exceeds L2 cache.
+- Multi-size forward (`T=16`): `1,082,880` params (`2.10 ms`), `8,459,264` params (`13.14 ms`). The `7.8×` param / `6.3×` time ratio at `T=16` reflects fixed per-step overhead dominating at short `T`, not higher per-parameter efficiency.
 
 ### End-to-End Workload Profile (`cargo run --release --example profile_workload`)
 - Prefill (`T=32`): `5.47 ms` (`5,846.0 tok/s`)
