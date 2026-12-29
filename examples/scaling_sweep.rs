@@ -43,17 +43,22 @@ fn main() {
 
     println!("--- Attention [T, dh=32] ---");
     let dh = 32usize;
-    for &t in &[64usize, 128, 256, 512] {
+    for &t in &[64usize, 128, 256, 512, 1024, 2048] {
         let q = Tensor::from_vec(&[t, dh], vec![0.05f32; t * dh]).unwrap();
         let k = Tensor::from_vec(&[t, dh], vec![0.05f32; t * dh]).unwrap();
         let v = Tensor::from_vec(&[t, dh], vec![0.05f32; t * dh]).unwrap();
         let valid = vec![true; t];
-        let r = attention_ref(&q, &k, &v, &valid, &valid, 0).unwrap();
-        let f = flash_attention(&q, &k, &v, &valid, &valid, 0, None, 16, 16).unwrap();
-        let err = max_abs(r.0.data(), f.0.data());
-        let iters = if t <= 128 { 20 } else { 5 };
-        let t_ref = median_us(2, iters, || { black_box(attention_ref(black_box(&q), black_box(&k), black_box(&v), black_box(&valid), black_box(&valid), 0).unwrap()); });
-        let t_opt = median_us(2, iters, || { black_box(flash_attention(black_box(&q), black_box(&k), black_box(&v), black_box(&valid), black_box(&valid), 0, None, 16, 16).unwrap()); });
-        println!("T={t:3} | max_abs={err:.2e} | ref={t_ref:8.1}us | flash={t_opt:8.1}us | speedup={:.2}x", t_ref / t_opt.max(0.001));
+        let iters = if t <= 128 { 20 } else if t <= 512 { 5 } else { 2 };
+        if t <= 512 {
+            let r = attention_ref(&q, &k, &v, &valid, &valid, 0).unwrap();
+            let f = flash_attention(&q, &k, &v, &valid, &valid, 0, None, 16, 16).unwrap();
+            let err = max_abs(r.0.data(), f.0.data());
+            let t_ref = median_us(2, iters, || { black_box(attention_ref(black_box(&q), black_box(&k), black_box(&v), black_box(&valid), black_box(&valid), 0).unwrap()); });
+            let t_opt = median_us(2, iters, || { black_box(flash_attention(black_box(&q), black_box(&k), black_box(&v), black_box(&valid), black_box(&valid), 0, None, 16, 16).unwrap()); });
+            println!("T={t:4} | max_abs={err:.2e} | ref={t_ref:8.1}us | flash={t_opt:8.1}us | speedup={:.2}x", t_ref / t_opt.max(0.001));
+        } else {
+            let t_opt = median_us(1, iters, || { black_box(flash_attention(black_box(&q), black_box(&k), black_box(&v), black_box(&valid), black_box(&valid), 0, None, 16, 16).unwrap()); });
+            println!("T={t:4} | flash={t_opt:8.1}us ({:.2} ms)", t_opt / 1000.0);
+        }
     }
 }
