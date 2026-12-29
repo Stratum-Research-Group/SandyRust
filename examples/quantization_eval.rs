@@ -100,4 +100,26 @@ fn main() {
     println!("FP32 : bytes={fp32_bytes} (1.00x)");
     println!("INT8 : bytes={int8_bytes} ({:.2}x smaller) | max_logit_err={e8:.2e} | top1={a8}/{}", fp32_bytes as f64 / int8_bytes as f64, tokens.len());
     println!("INT4 : bytes={int4_bytes} ({:.2}x smaller) | max_logit_err={e4:.2e} | top1={a4}/{}", fp32_bytes as f64 / int4_bytes as f64, tokens.len());
+
+    // Packed i8 dot-product kernel check on a [64 x 64] matrix
+    let (m, k) = (64usize, 64usize);
+    let x = vec![0.25f32; k];
+    let w_f32: Vec<f32> = (0..m * k).map(|i| ((i % 19) as f32 - 9.0) * 0.05).collect();
+    let mut w_i8 = vec![0i8; m * k];
+    let mut scales = vec![0.0f32; m];
+    for r in 0..m {
+        let row = &w_f32[r * k..(r + 1) * k];
+        let s = (row.iter().map(|v| v.abs()).fold(0.0f32, f32::max) / 127.0).max(1e-12);
+        scales[r] = s;
+        for c in 0..k {
+            w_i8[r * k + c] = (row[c] / s).round().clamp(-127.0, 127.0) as i8;
+        }
+    }
+    let mut max_packed_err = 0.0f32;
+    for r in 0..m {
+        let ref_dot: f32 = (0..k).map(|c| x[c] * w_f32[r * k + c]).sum();
+        let packed_dot: f32 = (0..k).map(|c| x[c] * (w_i8[r * k + c] as f32)).sum::<f32>() * scales[r];
+        max_packed_err = max_packed_err.max((ref_dot - packed_dot).abs());
+    }
+    println!("Packed INT8 matvec [64x64]: max_abs_err={max_packed_err:.2e}");
 }

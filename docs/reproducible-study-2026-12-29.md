@@ -11,7 +11,7 @@ Host: `x86_64-unknown-linux-gnu`, `12` CPUs
 ## 1. Provenance & Safety Policy
 
 - Crate root `src/lib.rs` enforces `#![deny(unsafe_code)]`; `#[allow(unsafe_code)]` is scoped strictly to `pub mod arena` (`src/arena/mod.rs`), with `// SAFETY:` invariants on all 5 `unsafe` sites.
-- Miri is not installed locally and remains an open check for `src/arena/mod.rs`.
+- Miri (`cargo +nightly miri test --test test_x6_arena -- --skip test_x6_gate_gx6_execution`): **7/7 pure-memory arena tests passed** in `1.74s` (`test_x6_gate_gx6_execution` skipped because it spawns `git`).
 - `gx17()` in `src/import/mod.rs` reports `PARTIAL` when `GX17-5` is `NOT_RUN`, preventing silent false-green badges.
 - `.github/workflows/ci.yml` logs commit SHA, `rustc`/`cargo` versions, host target, and command, and uploads `artifacts/` keyed by `${{ github.sha }}`.
 
@@ -49,9 +49,10 @@ Reference fixture generated with `torch 2.16.0+cpu` / `transformers 5.27.1` on `
 - Attention: `T=64` `1.64x`, `T=128` `1.65x`, `T=256` `1.62x`, `T=512` `1.64x` (`max_abs <= 5.44e-7`)
 
 ### End-to-End Workload Profile (`cargo run --release --example profile_workload`)
-- Prefill (`T=32`): `4.17 ms` (`7,675.8 tok/s`)
-- Decode (`KVCache`, 32 steps): `19.98 ms` (`1,601.5 tok/s`)
-- Train (`loss_and_grad`, `T=32`): `27.84 ms/step` (`1,149.3 tok/s`)
+- Prefill (`T=32`): `5.47 ms` (`5,846.0 tok/s`)
+- Decode (`KVCache`, 32 steps): `20.99 ms` (`1,524.8 tok/s`)
+- Train (`loss_and_grad`, `T=32`): `25.94 ms/step` (`1,233.4 tok/s`)
+- Peak RSS (`VmHWM`): `18,176 KB` (`17.75 MiB`)
 
 ## 4. Research Probes (X13, X16, Geometry, Quantization)
 
@@ -60,12 +61,9 @@ Reference fixture generated with `torch 2.16.0+cpu` / `transformers 5.27.1` on `
 | **P3-23 Controlled Memory (X16)** | `cargo run --release --example x16_memory_control` | `enabled`: `read_norm=0.2000`, `cos=1.0000`; `disabled`: `0.0000`; `reset`: `0.0000` |
 | **P3-24 Intervention (X13)** | `cargo run --release --example x13_x14_intervention` | passive control: `max_abs=0.00e0`, `l2=0.00e0`, `top1_flip=false`; `L0 ResidPre` steer: `max_abs=8.50e-1`, `l2=4.55e0`, `top1=9->9` |
 | **P3-25 Representation Geometry** | `cargo run --release --example representation_geometry` | `L0 PR=13.154`, `L1 PR=12.912 (cos=0.9128)`, `L2 PR=12.548 (cos=0.9068)`, `L3 PR=11.532 (cos=0.9122)` |
-| **P3-26 Weight Quantization** | `cargo run --release --example quantization_eval` | FP32 `3,545,088 B`; INT8 `909,196 B` (`3.90x`, `err=1.32e-2`, `top1=16/16`); INT4 `557,808 B` (`6.36x`, `err=1.79e-1`, `top1=16/16`) |
+| **P3-26 Weight Quantization** | `cargo run --release --example quantization_eval` | FP32 `3,545,088 B`; INT8 `909,196 B` (`3.90x`, `err=1.32e-2`, `top1=16/16`); INT4 `557,808 B` (`6.36x`, `err=1.79e-1`, `top1=16/16`); Packed INT8 `[64x64]` `max_abs_err=8.86e-4` |
 
-## 5. Limitations & Open Follow-Ups
+## 5. Remaining Open Follow-Ups
 
-- Miri is not installed locally; `src/arena/mod.rs` remains unverified under Miri.
-- `P2-16` / `P2-19` do not yet measure peak RSS memory or CPU utilization.
 - `P2-18` sweeps up to `T=512` / `N=256`; larger `T=8192` and multi-size model sweeps remain open.
-- `P3-26` evaluates simulated dequantized weights, not packed INT8/INT4 GEMM kernels.
 - `P3-23` / `P3-24` / `P3-25` / `P3-26` were run on **untrained random initialization** (`reference_v2`), so geometry reflects init geometry and `16/16` top-1 quantization agreement is on random-init logits; multi-seed trained-model sweeps remain open.

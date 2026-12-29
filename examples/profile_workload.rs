@@ -7,6 +7,16 @@ use sandy_rust::model::Model;
 use std::hint::black_box;
 use std::time::Instant;
 
+fn peak_rss_kb() -> Option<u64> {
+    let s = std::fs::read_to_string("/proc/self/status").ok()?;
+    for line in s.lines() {
+        if let Some(rest) = line.strip_prefix("VmHWM:") {
+            return rest.split_whitespace().next()?.parse::<u64>().ok();
+        }
+    }
+    None
+}
+
 fn main() {
     let cfg = Config::reference_v2();
     let model = Model::init(&cfg).unwrap();
@@ -56,4 +66,7 @@ fn main() {
     println!("prefill_ms={prefill_ms:.2} ({:.1} tok/s)", tokens.len() as f64 * 1000.0 / prefill_ms.max(1e-9));
     println!("decode_tok_s={decode_tok_s:.1} (32 steps in {:.2} ms)", decode_s * 1000.0);
     println!("train_tok_s={train_tok_s:.1} (step in {:.2} ms)", train_s * 1000.0);
+    if let Some(rss) = peak_rss_kb() {
+        println!("peak_rss_kb={rss} ({:.2} MiB)", rss as f64 / 1024.0);
+    }
 }
